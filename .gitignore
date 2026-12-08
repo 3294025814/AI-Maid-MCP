@@ -1,0 +1,37 @@
+# Gradle
+.gradle/
+.gradle-dist/
+build/
+mcmodsrepo/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+bin/
+*.launch
+.settings/
+.metadata/
+.classpath
+.project
+
+# Runtime
+run/
+logs/
+crash-reports/
+*.log
+
+# Third-party mod jars: do not commit
+libs/*.jar
+!libs/README.txt
+
+# Minecraft worlds and screenshots
+saves/
+screenshots/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
