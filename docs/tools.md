@@ -51,6 +51,8 @@ blueprints/test_hut.schem
 | `craft_item` | 按配方合成；支持从女仆背包取料、产物塞回女仆 |
 | `give_items` | 测试供料；正式生存请禁用或移除 |
 
+`craft_item` 与女仆背包相关的参数：`fromMaids`（默认 `false`，从附近女仆背包取料）、`toMaid`（默认 `false`，产物优先塞回女仆背包）、`maidRadius`（默认 `24`，最大 `32`）。`source` 继续控制玩家背包/箱子来源，这三个参数可以同时启用。
+
 ## 任务与女仆
 
 | 工具 | 作用 |
