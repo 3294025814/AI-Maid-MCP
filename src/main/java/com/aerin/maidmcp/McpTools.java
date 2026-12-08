@@ -292,6 +292,9 @@ public final class McpTools {
         craftProps.add("centerX", property("integer", "箱子搜索中心 X，默认玩家所在 X"));
         craftProps.add("centerZ", property("integer", "箱子搜索中心 Z，默认玩家所在 Z"));
         craftProps.add("radius", property("integer", "箱子搜索半径，默认 12，最大 32"));
+        craftProps.add("fromMaids", property("boolean", "是否从附近女仆背包取材料，默认 false；女仆砍树/挖矿后的原木常在这里"));
+        craftProps.add("toMaid", property("boolean", "是否把产物优先放进附近女仆背包，默认 false；放不下才回玩家背包"));
+        craftProps.add("maidRadius", property("integer", "女仆搜索半径，默认 24，最大 32；fromMaids 或 toMaid 为 true 时生效"));
         tools.add(tool("craft_item",
                 "最小生存合成：原木→木板、木板→木棍/工作台/木门/箱子/熔炉/石砖/玻璃/玻璃板/火把/梯子/床，以及木制、石制工具；材料从玩家背包和附近箱子/桶扣，产物回玩家背包。可被 queue_task 排队。",
                 craftProps, new JsonArray()));
