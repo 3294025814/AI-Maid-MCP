@@ -2,9 +2,86 @@
 
 一个 Minecraft Forge 1.20.1 的本地 MCP 桥接模组：让 AI 客户端读取游戏状态、下达指令，由女仆或其他实体在游戏内执行建造、采集、运输等任务。
 
+A local MCP bridge pattern for game AI, with a Minecraft Forge 1.20.1 reference implementation.
+
 它不截屏、不模拟键鼠，而是通过游戏内 Mod API 执行操作。
 
-> 当前状态：参考实现 / reference implementation。主要面向单机测试，不是生产级服务端插件。
+> 当前状态：Minecraft 参考实现 / reference implementation。主要面向单机测试，不是生产级服务端插件。
+
+## 项目定位
+
+**这不是“装上去就能控制所有游戏”的通用成品。** 当前代码只完成了 Minecraft Forge 1.20.1 的适配；它的价值在于验证了一条可复用的路径：
+
+`游戏内 Mod / 脚本 / 调试接口 → 本地 MCP Server → AI 客户端`
+
+- **已实现并验证：** Minecraft 1.20.1 + Forge + Touhou Little Maid。
+- **可直接复用：** MCP Server、JSON-RPC、`tools/list` / `tools/call`、任务队列、状态查询、取消 / 恢复、本地端口与安全边界。
+- **需要按游戏替换：** 游戏状态读取、动作执行、实体 / 场景模型、工具的具体实现。
+- **暂不适配：** 纯实时竞技、反作弊严格的联机游戏，以及只能读屏、没有任何脚本或调试接口的游戏。
+
+## 接入其他游戏
+
+只要游戏提供可调用的 Mod API、脚本 API、控制台或远程调试接口，就可以套用同一套结构：
+
+```text
+游戏适配层 (GameAdapter)
+        ↓
+本地 MCP Server（复用）
+        ↓
+AI 客户端（任意支持 MCP 的客户端）
+```
+
+### 三层职责
+
+| 层 | 职责 | 复用方式 |
+|---|---|---|
+| 协议层 | MCP Server、JSON-RPC、工具注册与调用 | 直接复用 |
+| 适配层 | 读取游戏状态、执行游戏动作 | 每个游戏单独实现 |
+| 客户端层 | 对话、记忆、人设、任务规划 | 任意 MCP 客户端 |
+
+### 最小适配清单
+
+1. **能读状态**：玩家 / 单位、地图或场景、背包、任务、实体列表，至少能序列化成 JSON。
+2. **能执行动作**：移动、采集、建造、交互、合成等，必须通过游戏 API 完成，而不是模拟键鼠。
+3. **能暂停或回滚**：单机游戏最好能暂停；不能暂停时，至少要有失败中止和存档备份。
+4. **能限制权限**：只监听 `127.0.0.1`，只开放必要工具，危险动作需要显式确认。
+5. **能验收结果**：执行后能重新读取状态，确认动作真的完成，而不是只返回“成功”。
+
+### 建议的适配接口
+
+当前项目还没有抽出独立的 `GameAdapter` 接口，下面是建议的抽象方向：
+
+```java
+public interface GameAdapter {
+    JsonObject getGameState();
+    List<McpTool> getTools();
+    JsonObject execute(String toolName, JsonObject args);
+}
+```
+
+Minecraft 版的 `MaidBridge`、`ClearAreaTask` 属于这个适配层的参考实现，不是通用核心。
+
+### 工具命名建议
+
+- **跨游戏通用工具**：`get_game_state`、`get_task_status`、`queue_task`、`cancel_task`、`resume_task`。
+- **游戏专用工具**：`scan_blocks`、`mine_tunnel`、`build_house` 等，保留在对应游戏的适配层。
+- 不要把 Minecraft 的方块语义硬塞进通用层；其他游戏更适合 `get_scene`、`list_entities`、`execute_action` 这类抽象。
+
+### 可以参考的游戏类型
+
+- Minecraft：Forge / Fabric + Mod API（本仓库已实现）
+- 星露谷：SMAPI
+- 环世界：Mod + 游戏内 API
+- Factorio：Lua / 控制台 / 远程接口
+
+这些游戏理论上都能套用同一模式，但**当前仓库没有实现它们**，需要各自单独做适配。实时动作游戏、反作弊联机游戏不适合。
+
+### 路线图
+
+- [x] Minecraft Forge 1.20.1 参考实现
+- [ ] 抽出 `mcp-core`：MCP Server + 工具注册 + 任务队列
+- [ ] 提供 `game-adapter-template`
+- [ ] 收集其他游戏的社区适配
 
 ## 它能做什么
 
@@ -103,18 +180,18 @@ MCP 客户端配置示例（不同客户端字段名可能不同）：
 
 ```text
 src/main/java/com/aerin/maidmcp/
-├─ McpServer.java        # MCP HTTP / JSON-RPC
-├─ McpTools.java         # 工具 schema 与分发
-├─ SchematicLoader.java  # .litematic / .schem 解析
-├─ ClearAreaTask.java    # 任务与建造实现（较大，参考实现）
-├─ Crafting.java         # 合成
-├─ ChestLogistics.java   # 容器物流
-├─ MaidBridge.java       # 女仆 API 适配
-├─ MaidCommands.java     # 女仆指令
+├─ McpServer.java        # 可复用：MCP HTTP / JSON-RPC
+├─ McpTools.java         # 可复用/参考：工具 schema 与分发
+├─ SchematicLoader.java  # MC 适配：.litematic / .schem 解析
+├─ ClearAreaTask.java    # MC 参考实现：任务与建造（较大）
+├─ Crafting.java         # MC 适配：合成
+├─ ChestLogistics.java   # MC 适配：容器物流
+├─ MaidBridge.java       # MC 适配：女仆 API
+├─ MaidCommands.java     # MC 适配：女仆指令
 └─ MaidMcpMod.java       # Forge 入口
 ```
 
-`ClearAreaTask.java` 目前是单文件大实现，尚未拆分为稳定 API；欢迎后续重构。
+`McpServer`、`McpTools` 和任务队列是通用部分；`MaidBridge`、`ClearAreaTask` 是 Minecraft 适配和参考实现。`ClearAreaTask.java` 目前是单文件大实现，尚未拆成稳定 API，欢迎重构。
 
 ## 文档
 
